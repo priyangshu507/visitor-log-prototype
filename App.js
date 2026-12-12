@@ -55,6 +55,17 @@ const duration = (from, to) => {
   return h ? `${h}h ${m}m` : `${m}m`;
 };
 
+
+// Dialog helper: Alert.alert does nothing on the web, so use the browser's own dialogs there.
+const ask = (title, message, buttons) => {
+  if (Platform.OS !== 'web') return Alert.alert(title, message, buttons);
+  if (!buttons || buttons.length === 0) return window.alert(`${title}\n\n${message}`);
+  const cancel = buttons.find((b) => b.style === 'cancel');
+  const action = buttons.find((b) => b.style !== 'cancel');
+  if (window.confirm(`${title}\n\n${message}`)) action && action.onPress && action.onPress();
+  else cancel && cancel.onPress && cancel.onPress();
+};
+
 const newId = () => `v${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
 /* ---------- small UI pieces ---------- */
@@ -190,7 +201,7 @@ function FormScreen({ visitors, onSave, onCancel }) {
 
   const requestCancel = useCallback(() => {
     if (!dirty) return onCancel();
-    Alert.alert('Discard this entry?', 'What you typed will be lost.', [
+    ask('Discard this entry?', 'What you typed will be lost.', [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Discard', style: 'destructive', onPress: onCancel },
     ]);
@@ -268,7 +279,7 @@ function DetailScreen({ visitor, onBack, onCheckOut }) {
   const isIn = !visitor.checkOutAt;
 
   const confirmCheckOut = () =>
-    Alert.alert('Check out visitor?', `${visitor.name} will be marked as left.`, [
+    ask('Check out visitor?', `${visitor.name} will be marked as left.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Check out', onPress: () => onCheckOut(visitor.id) },
     ]);
@@ -330,7 +341,7 @@ export default function App() {
   useEffect(() => {
     if (!loaded) return;
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(visitors)).catch(() =>
-      Alert.alert('Could not save', 'Your latest change may not be stored.')
+      ask('Could not save', 'Your latest change may not be stored.')
     );
   }, [visitors, loaded]);
 
@@ -348,7 +359,7 @@ export default function App() {
   };
 
   const resetDemo = () =>
-    Alert.alert('Reset demo data?', 'This replaces all entries with the sample visitors.', [
+    ask('Reset demo data?', 'This replaces all entries with the sample visitors.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: () => setVisitors(SEED) },
     ]);
@@ -389,7 +400,7 @@ export default function App() {
 /* ---------- styles ---------- */
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 },
+  safe: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 },
   header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
   title: { fontSize: 28, fontWeight: '700', color: C.ink },
   subtitle: { fontSize: 15, color: C.muted, marginTop: 4 },
